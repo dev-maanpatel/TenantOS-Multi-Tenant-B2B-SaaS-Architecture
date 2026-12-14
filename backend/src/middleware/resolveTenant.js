@@ -1,21 +1,28 @@
 import { masterTenantRegistry } from "../config/masterTenantRegistry.js";
+import { env } from "../config/env.js";
 
 export function resolveTenant(req, res, next) {
   const hostname = (req.hostname || "").toLowerCase();
-  const baseDomain = process.env.BASE_DOMAIN || "localhost";
-
-  // Expected examples: acme.example.com or acme.localhost
-  const suffix = `.${baseDomain}`;
-  const subdomain = hostname.endsWith(suffix)
+  const suffix = `.${env.baseDomain}`;
+  let subdomain = hostname.endsWith(suffix)
     ? hostname.slice(0, -suffix.length)
     : "";
+
+  // Dev/test convenience only: lets tools without wildcard DNS pick a tenant.
+  // Disabled in production so a client can't override the host-based tenant.
+  if (!subdomain && !env.isProduction && req.headers["x-tenant"]) {
+    subdomain = String(req.headers["x-tenant"]).toLowerCase();
+  }
 
   if (!subdomain || subdomain === "www") {
     req.tenant = null;
     return next();
   }
 
-  const tenant = masterTenantRegistry[subdomain];
+  // Own-property check: stops "constructor"/"__proto__" resolving as tenants.
+  const tenant = Object.hasOwn(masterTenantRegistry, subdomain)
+    ? masterTenantRegistry[subdomain]
+    : null;
 
   if (!tenant) {
     return res.status(404).json({

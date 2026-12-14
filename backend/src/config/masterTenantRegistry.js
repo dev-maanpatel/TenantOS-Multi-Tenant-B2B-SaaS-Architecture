@@ -1,5 +1,3 @@
-// Dummy master DB registry for Week 1.
-// Replace this in a later task with a real master database lookup.
 export const masterTenantRegistry = {
   acme: {
     tenantId: "tenant_demo_001",

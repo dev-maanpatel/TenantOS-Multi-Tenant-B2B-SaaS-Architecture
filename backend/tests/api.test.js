@@ -1,0 +1,128 @@
+import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { createApp } from "../src/app.js";
+import { projectStore } from "../src/data/projectStore.js";
+import { DEMO_PASSWORD } from "../src/data/demoUsers.js";
+
+let server;
+let base;
+
+before(async () => {
+  server = createApp().listen(0);
+  await new Promise((r) => server.once("listening", r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+beforeEach(() => projectStore.clear());
+
+async function call(tenant, path, { method = "GET", token, body } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(tenant ? { "x-tenant": tenant } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return { status: res.status, json: await res.json() };
+}
+
+async function login(tenant, email, password = DEMO_PASSWORD) {
+  const r = await call(tenant, "/api/auth/login", { method: "POST", body: { email, password } });
+  return r.json.token;
+}
+
+test("health works without a tenant", async () => {
+  const r = await call(null, "/api/health");
+  assert.equal(r.status, 200);
+});
+
+test("unknown tenant is 404; prototype keys are not tenants", async () => {
+  assert.equal((await call("nope", "/api/tenant")).status, 404);
+  assert.equal((await call("constructor", "/api/tenant")).status, 404);
+});
+
+test("login succeeds with valid credentials and fails otherwise", async () => {
+  const ok = await call("acme", "/api/auth/login", {
+    method: "POST", body: { email: "admin@acme.com", password: DEMO_PASSWORD }
+  });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.json.token);
+  assert.equal(ok.json.user.role, "admin");
+  assert.equal(ok.json.user.passwordHash, undefined);
+
+  const bad = await call("acme", "/api/auth/login", {
+    method: "POST", body: { email: "admin@acme.com", password: "wrong" }
+  });
+  assert.equal(bad.status, 401);
+
+  const missing = await call("acme", "/api/auth/login", { method: "POST", body: {} });
+  assert.equal(missing.status, 400);
+});
+
+test("a user from one tenant cannot log in to another", async () => {
+  const r = await call("globex", "/api/auth/login", {
+    method: "POST", body: { email: "admin@acme.com", password: DEMO_PASSWORD }
+  });
+  assert.equal(r.status, 401);
+});
+
+test("protected routes require a token", async () => {
+  assert.equal((await call("acme", "/api/projects")).status, 401);
+  assert.equal((await call("acme", "/api/projects", { token: "garbage" })).status, 401);
+});
+
+test("a token from acme is rejected on globex", async () => {
+  const token = await login("acme", "admin@acme.com");
+  const r = await call("globex", "/api/projects", { token });
+  assert.equal(r.status, 403);
+});
+
+test("RBAC: member reads, manager creates, admin deletes", async () => {
+  const member = await login("acme", "member@acme.com");
+  const manager = await login("acme", "manager@acme.com");
+  const admin = await login("acme", "admin@acme.com");
+
+  assert.equal((await call("acme", "/api/projects", { token: member })).status, 200);
+  assert.equal(
+    (await call("acme", "/api/projects", { method: "POST", token: member, body: { name: "x" } })).status,
+    403
+  );
+
+  const created = await call("acme", "/api/projects", {
+    method: "POST", token: manager, body: { name: "Launch" }
+  });
+  assert.equal(created.status, 201);
+  const id = created.json.project.id;
+
+  assert.equal((await call("acme", `/api/projects/${id}`, { method: "DELETE", token: manager })).status, 403);
+  assert.equal((await call("acme", `/api/projects/${id}`, { method: "DELETE", token: admin })).status, 200);
+  assert.equal((await call("acme", `/api/projects/${id}`, { method: "DELETE", token: admin })).status, 404);
+});
+
+test("data is isolated between tenants", async () => {
+  const acmeMgr = await login("acme", "admin@acme.com");
+  const globexAdmin = await login("globex", "admin@globex.com");
+
+  const created = await call("acme", "/api/projects", {
+    method: "POST", token: acmeMgr, body: { name: "Acme secret" }
+  });
+
+  const globexList = await call("globex", "/api/projects", { token: globexAdmin });
+  assert.deepEqual(globexList.json.projects, []);
+
+  const del = await call("globex", `/api/projects/${created.json.project.id}`, {
+    method: "DELETE", token: globexAdmin
+  });
+  assert.equal(del.status, 404);
+
+  const acmeList = await call("acme", "/api/projects", { token: acmeMgr });
+  assert.equal(acmeList.json.projects.length, 1);
+});
+
+test("project validation", async () => {
+  const token = await login("acme", "admin@acme.com");
+  const r = await call("acme", "/api/projects", { method: "POST", token, body: { name: "  " } });
+  assert.equal(r.status, 400);
+});
