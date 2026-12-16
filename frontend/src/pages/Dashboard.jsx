@@ -49,7 +49,7 @@ export default function Dashboard() {
         <header className="panel-head">
           <div>
             <p className="eyebrow">{tenant?.toUpperCase()} WORKSPACE</p>
-            <h1>Projects</h1>
+            <h1>Projects <span className="count">{projects.length}</span></h1>
             <p className="muted">{user.name} · <span className="badge">{user.role}</span></p>
           </div>
           <button className="secondary" onClick={logout}>Sign out</button>
