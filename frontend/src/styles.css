@@ -74,6 +74,10 @@ form.inline { display: flex; gap: 10px; margin: 22px 0 8px; }
 form.inline input { margin: 0; }
 button.secondary { background: #eef1f7; color: #172033; }
 button.danger { background: #fdecea; color: #b42318; padding: 7px 12px; }
+button.small { padding: 7px 12px; }
+.actions { display: flex; gap: 8px; }
+form.inline.edit { flex: 1; margin: 0; }
+form.inline.edit input { padding: 7px 10px; }
 .list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; }
 .list li {
   display: flex; justify-content: space-between; align-items: center;

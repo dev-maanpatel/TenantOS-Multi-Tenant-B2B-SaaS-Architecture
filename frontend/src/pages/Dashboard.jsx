@@ -10,6 +10,8 @@ export default function Dashboard() {
   const [projects, setProjects] = useState([]);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -28,6 +30,27 @@ export default function Dashboard() {
       const { project } = await api("/projects", { method: "POST", body: { name } });
       setProjects((p) => [...p, project]);
       setName("");
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  function startEdit(project) {
+    setError("");
+    setEditingId(project.id);
+    setDraft(project.name);
+  }
+
+  async function saveEdit(event) {
+    event.preventDefault();
+    setError("");
+    try {
+      const { project } = await api(`/projects/${editingId}`, {
+        method: "PATCH",
+        body: { name: draft }
+      });
+      setProjects((p) => p.map((x) => (x.id === project.id ? project : x)));
+      setEditingId(null);
     } catch (e) {
       setError(e.message);
     }
@@ -71,9 +94,27 @@ export default function Dashboard() {
           <ul className="list">
             {projects.map((p) => (
               <li key={p.id}>
-                <span>{p.name}</span>
-                {can(user, "admin") && (
-                  <button className="danger" onClick={() => removeProject(p.id)}>Delete</button>
+                {editingId === p.id ? (
+                  <form className="inline edit" onSubmit={saveEdit}>
+                    <input value={draft} onChange={(e) => setDraft(e.target.value)}
+                      aria-label="Project name" required maxLength={120} autoFocus
+                      onKeyDown={(e) => e.key === "Escape" && setEditingId(null)} />
+                    <button type="submit" className="small">Save</button>
+                    <button type="button" className="secondary small"
+                      onClick={() => setEditingId(null)}>Cancel</button>
+                  </form>
+                ) : (
+                  <>
+                    <span>{p.name}</span>
+                    <div className="actions">
+                      {can(user, "manager") && (
+                        <button className="secondary small" onClick={() => startEdit(p)}>Rename</button>
+                      )}
+                      {can(user, "admin") && (
+                        <button className="danger" onClick={() => removeProject(p.id)}>Delete</button>
+                      )}
+                    </div>
+                  </>
                 )}
               </li>
             ))}
