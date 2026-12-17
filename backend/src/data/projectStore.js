@@ -23,6 +23,12 @@ export const projectStore = {
     bucket(tenantId).set(project.id, project);
     return project;
   },
+  update(tenantId, id, changes) {
+    const project = bucket(tenantId).get(id);
+    if (!project) return null;
+    Object.assign(project, changes, { updatedAt: new Date().toISOString() });
+    return project;
+  },
   remove: (tenantId, id) => bucket(tenantId).delete(id),
   clear: () => byTenant.clear()
 };

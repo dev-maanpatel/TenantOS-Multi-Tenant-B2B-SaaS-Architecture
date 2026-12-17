@@ -7,20 +7,39 @@ import { requireRole } from "../middleware/authorize.js";
 const router = Router();
 router.use(requireTenant, authenticate);
 
+function validateName(name) {
+  if (typeof name !== "string" || !name.trim() || name.length > 120) {
+    return "name is required (max 120 chars)";
+  }
+  return null;
+}
+
+function validateDescription(description) {
+  if (description !== undefined && (typeof description !== "string" || description.length > 1000)) {
+    return "description must be a string (max 1000 chars)";
+  }
+  return null;
+}
+
+const notFound = (res) => res.status(404).json({ success: false, message: "Project not found" });
+
 // Any signed-in member can read.
 router.get("/", (req, res) => {
   res.json({ success: true, projects: projectStore.list(req.tenant.tenantId) });
 });
 
+router.get("/:id", (req, res) => {
+  const project = projectStore.get(req.tenant.tenantId, req.params.id);
+  if (!project) return notFound(res);
+  res.json({ success: true, project });
+});
+
 // Managers and admins can create.
 router.post("/", requireRole("manager"), (req, res) => {
   const { name, description } = req.body || {};
-  if (typeof name !== "string" || !name.trim() || name.length > 120) {
-    return res.status(400).json({ success: false, message: "name is required (max 120 chars)" });
-  }
-  if (description !== undefined && (typeof description !== "string" || description.length > 1000)) {
-    return res.status(400).json({ success: false, message: "description must be a string (max 1000 chars)" });
-  }
+  const error = validateName(name) || validateDescription(description);
+  if (error) return res.status(400).json({ success: false, message: error });
+
   const project = projectStore.create(
     req.tenant.tenantId,
     { name: name.trim(), description },
@@ -29,12 +48,27 @@ router.post("/", requireRole("manager"), (req, res) => {
   res.status(201).json({ success: true, project });
 });
 
+// Managers and admins can update name and/or description.
+router.patch("/:id", requireRole("manager"), (req, res) => {
+  const { name, description } = req.body || {};
+  if (name === undefined && description === undefined) {
+    return res.status(400).json({ success: false, message: "Provide name and/or description" });
+  }
+  const error = (name !== undefined && validateName(name)) || validateDescription(description);
+  if (error) return res.status(400).json({ success: false, message: error });
+
+  const changes = {};
+  if (name !== undefined) changes.name = name.trim();
+  if (description !== undefined) changes.description = description;
+  const project = projectStore.update(req.tenant.tenantId, req.params.id, changes);
+  if (!project) return notFound(res);
+  res.json({ success: true, project });
+});
+
 // Only admins can delete.
 router.delete("/:id", requireRole("admin"), (req, res) => {
   const removed = projectStore.remove(req.tenant.tenantId, req.params.id);
-  if (!removed) {
-    return res.status(404).json({ success: false, message: "Project not found" });
-  }
+  if (!removed) return notFound(res);
   res.json({ success: true });
 });
 

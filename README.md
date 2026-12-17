@@ -75,7 +75,9 @@ cd backend && npm test
 | POST | `/api/auth/login` | tenant subdomain required |
 | GET | `/api/auth/me` | signed in |
 | GET | `/api/projects` | member+ |
+| GET | `/api/projects/:id` | member+ |
 | POST | `/api/projects` | manager+ |
+| PATCH | `/api/projects/:id` | manager+ |
 | DELETE | `/api/projects/:id` | admin |
 
 For tools without wildcard DNS (curl, Postman) send an `X-Tenant: acme` header.

@@ -126,3 +126,37 @@ test("project validation", async () => {
   const r = await call("acme", "/api/projects", { method: "POST", token, body: { name: "  " } });
   assert.equal(r.status, 400);
 });
+
+test("get and update a single project, scoped to the tenant", async () => {
+  const member = await login("acme", "member@acme.com");
+  const manager = await login("acme", "manager@acme.com");
+  const globexAdmin = await login("globex", "admin@globex.com");
+
+  const created = await call("acme", "/api/projects", {
+    method: "POST", token: manager, body: { name: "Roadmap" }
+  });
+  const path = `/api/projects/${created.json.project.id}`;
+
+  const got = await call("acme", path, { token: member });
+  assert.equal(got.status, 200);
+  assert.equal(got.json.project.name, "Roadmap");
+  assert.equal((await call("acme", "/api/projects/missing", { token: member })).status, 404);
+
+  assert.equal((await call("acme", path, { method: "PATCH", token: member, body: { name: "x" } })).status, 403);
+  assert.equal((await call("acme", path, { method: "PATCH", token: manager, body: {} })).status, 400);
+  assert.equal((await call("acme", path, { method: "PATCH", token: manager, body: { name: " " } })).status, 400);
+
+  const updated = await call("acme", path, {
+    method: "PATCH", token: manager, body: { name: " Roadmap 2027 ", description: "Next year" }
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.json.project.name, "Roadmap 2027");
+  assert.equal(updated.json.project.description, "Next year");
+  assert.ok(updated.json.project.updatedAt);
+
+  assert.equal((await call("globex", path, { token: globexAdmin })).status, 404);
+  assert.equal(
+    (await call("globex", path, { method: "PATCH", token: globexAdmin, body: { name: "pwned" } })).status,
+    404
+  );
+});
