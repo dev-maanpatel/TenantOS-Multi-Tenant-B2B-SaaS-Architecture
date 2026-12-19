@@ -86,6 +86,8 @@ button.secondary { background: #eef1f7; color: #172033; }
 button.danger { background: #fdecea; color: #b42318; padding: 7px 12px; }
 button.small { padding: 7px 12px; }
 .actions { display: flex; gap: 8px; }
+.project-info { flex: 1; min-width: 0; margin-right: 12px; overflow-wrap: anywhere; }
+.project-info p { margin: 4px 0 0; font-size: 14px; }
 form.inline.edit { flex: 1; margin: 0; }
 form.inline.edit input { padding: 7px 10px; }
 .list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; }

@@ -9,6 +9,7 @@ export default function Dashboard() {
   const tenant = getTenantFromHost();
   const [projects, setProjects] = useState([]);
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
@@ -45,9 +46,10 @@ export default function Dashboard() {
     event.preventDefault();
     setError("");
     try {
-      await api("/projects", { method: "POST", body: { name } });
+      await api("/projects", { method: "POST", body: { name, description } });
       setRefresh((n) => n + 1); // Reload so the new project lands in sorted position.
       setName("");
+      setDescription("");
       setSearch("");
     } catch (e) {
       setError(e.message);
@@ -101,7 +103,9 @@ export default function Dashboard() {
         {can(user, "manager") && (
           <form className="inline" onSubmit={addProject}>
             <input value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="New project name" required maxLength={120} />
+              placeholder="New project name" aria-label="New project name" required maxLength={120} />
+            <input value={description} onChange={(e) => setDescription(e.target.value)}
+              placeholder="Description (optional)" aria-label="New project description" maxLength={1000} />
             <button type="submit">Add</button>
           </form>
         )}
@@ -138,7 +142,10 @@ export default function Dashboard() {
                   </form>
                 ) : (
                   <>
-                    <span>{p.name}</span>
+                    <div className="project-info">
+                      <span>{p.name}</span>
+                      {p.description && <p className="muted">{p.description}</p>}
+                    </div>
                     <div className="actions">
                       {can(user, "manager") && (
                         <button className="secondary small" onClick={() => startEdit(p)}>Rename</button>
