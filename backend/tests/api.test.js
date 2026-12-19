@@ -182,3 +182,22 @@ test("project search matches name or description within the tenant", async () =>
   const repeated = await call("acme", "/api/projects?search=a&search=b", { token: acme });
   assert.equal(repeated.status, 400);
 });
+
+test("project list can be sorted and combined with search", async () => {
+  const token = await login("acme", "admin@acme.com");
+  for (const name of ["beta site", "Alpha", "Gamma site"]) {
+    await call("acme", "/api/projects", { method: "POST", token, body: { name } });
+  }
+
+  const names = async (query) =>
+    (await call("acme", `/api/projects${query}`, { token })).json.projects.map((p) => p.name);
+
+  assert.deepEqual(await names(""), ["beta site", "Alpha", "Gamma site"]);
+  assert.deepEqual(await names("?sort=newest"), ["Gamma site", "Alpha", "beta site"]);
+  assert.deepEqual(await names("?sort=name"), ["Alpha", "beta site", "Gamma site"]);
+  assert.deepEqual(await names("?search=site&sort=newest"), ["Gamma site", "beta site"]);
+
+  for (const query of ["?sort=bogus", "?sort=constructor", "?sort=name&sort=newest"]) {
+    assert.equal((await call("acme", `/api/projects${query}`, { token })).status, 400);
+  }
+});

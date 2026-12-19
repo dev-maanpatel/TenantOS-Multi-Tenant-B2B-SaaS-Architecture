@@ -9,15 +9,24 @@ function bucket(tenantId) {
   return byTenant.get(tenantId);
 }
 
+// Rows are stored in creation order, so "oldest" needs no work.
+const sorters = {
+  oldest: (projects) => projects,
+  newest: (projects) => projects.reverse(),
+  name: (projects) =>
+    projects.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true }))
+};
+
+export const PROJECT_SORTS = Object.keys(sorters);
+
 export const projectStore = {
   // Optional case-insensitive search over name and description.
-  list(tenantId, search = "") {
-    const projects = [...bucket(tenantId).values()];
+  list(tenantId, { search = "", sort = "oldest" } = {}) {
     const term = search.trim().toLowerCase();
-    if (!term) return projects;
-    return projects.filter((p) =>
+    const matches = [...bucket(tenantId).values()].filter((p) =>
       [p.name, p.description].some((text) => text.toLowerCase().includes(term))
     );
+    return sorters[sort](matches);
   },
   get: (tenantId, id) => bucket(tenantId).get(id) || null,
   create(tenantId, { name, description = "" }, createdBy) {

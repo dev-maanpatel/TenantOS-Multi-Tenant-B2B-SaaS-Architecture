@@ -74,7 +74,7 @@ cd backend && npm test
 | GET | `/api/tenant` | tenant subdomain required |
 | POST | `/api/auth/login` | tenant subdomain required |
 | GET | `/api/auth/me` | signed in |
-| GET | `/api/projects?search=` (search optional) | member+ |
+| GET | `/api/projects?search=&sort=` (both optional; sort: `oldest`, `newest`, `name`) | member+ |
 | GET | `/api/projects/:id` | member+ |
 | POST | `/api/projects` | manager+ |
 | PATCH | `/api/projects/:id` | manager+ |

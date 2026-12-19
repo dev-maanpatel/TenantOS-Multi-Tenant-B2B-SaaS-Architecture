@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { projectStore } from "../data/projectStore.js";
+import { PROJECT_SORTS, projectStore } from "../data/projectStore.js";
 import { requireTenant } from "../middleware/requireTenant.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { requireRole } from "../middleware/authorize.js";
@@ -28,14 +28,21 @@ function validateSearch(search) {
   return null;
 }
 
+function validateSort(sort) {
+  if (sort !== undefined && !PROJECT_SORTS.includes(sort)) {
+    return `sort must be one of: ${PROJECT_SORTS.join(", ")}`;
+  }
+  return null;
+}
+
 const notFound = (res) => res.status(404).json({ success: false, message: "Project not found" });
 
-// Any signed-in member can read. ?search= filters by name or description.
+// Any signed-in member can read. ?search= filters by name or description, ?sort= orders.
 router.get("/", (req, res) => {
-  const { search } = req.query;
-  const error = validateSearch(search);
+  const { search, sort } = req.query;
+  const error = validateSearch(search) || validateSort(sort);
   if (error) return res.status(400).json({ success: false, message: error });
-  res.json({ success: true, projects: projectStore.list(req.tenant.tenantId, search) });
+  res.json({ success: true, projects: projectStore.list(req.tenant.tenantId, { search, sort }) });
 });
 
 router.get("/:id", (req, res) => {
