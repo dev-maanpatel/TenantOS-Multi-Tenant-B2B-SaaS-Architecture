@@ -160,3 +160,61 @@ test("get and update a single project, scoped to the tenant", async () => {
     404
   );
 });
+
+test("project search matches name or description within the tenant", async () => {
+  const acme = await login("acme", "admin@acme.com");
+  const globex = await login("globex", "admin@globex.com");
+  const add = (tenant, token, body) =>
+    call(tenant, "/api/projects", { method: "POST", token, body });
+
+  await add("acme", acme, { name: "Website Redesign" });
+  await add("acme", acme, { name: "Launch", description: "New website copy" });
+  await add("acme", acme, { name: "Payroll" });
+  await add("globex", globex, { name: "Globex website" });
+
+  const names = async (query) =>
+    (await call("acme", `/api/projects${query}`, { token: acme })).json.projects.map((p) => p.name);
+
+  assert.deepEqual(await names("?search=WEBSITE"), ["Website Redesign", "Launch"]);
+  assert.deepEqual(await names("?search=nothing"), []);
+  assert.equal((await names("?search=")).length, 3);
+
+  const repeated = await call("acme", "/api/projects?search=a&search=b", { token: acme });
+  assert.equal(repeated.status, 400);
+});
+
+test("project list can be sorted and combined with search", async () => {
+  const token = await login("acme", "admin@acme.com");
+  for (const name of ["beta site", "Alpha", "Gamma site"]) {
+    await call("acme", "/api/projects", { method: "POST", token, body: { name } });
+  }
+
+  const names = async (query) =>
+    (await call("acme", `/api/projects${query}`, { token })).json.projects.map((p) => p.name);
+
+  assert.deepEqual(await names(""), ["beta site", "Alpha", "Gamma site"]);
+  assert.deepEqual(await names("?sort=newest"), ["Gamma site", "Alpha", "beta site"]);
+  assert.deepEqual(await names("?sort=name"), ["Alpha", "beta site", "Gamma site"]);
+  assert.deepEqual(await names("?search=site&sort=newest"), ["Gamma site", "beta site"]);
+
+  for (const query of ["?sort=bogus", "?sort=constructor", "?sort=name&sort=newest"]) {
+    assert.equal((await call("acme", `/api/projects${query}`, { token })).status, 400);
+  }
+});
+
+test("project descriptions are trimmed on create and update", async () => {
+  const token = await login("acme", "admin@acme.com");
+  const created = await call("acme", "/api/projects", {
+    method: "POST", token, body: { name: "Launch", description: "  First draft  " }
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.json.project.description, "First draft");
+
+  const updated = await call("acme", `/api/projects/${created.json.project.id}`, {
+    method: "PATCH", token, body: { description: "  Final copy  " }
+  });
+  assert.equal(updated.json.project.description, "Final copy");
+
+  const plain = await call("acme", "/api/projects", { method: "POST", token, body: { name: "Plain" } });
+  assert.equal(plain.json.project.description, "");
+});
