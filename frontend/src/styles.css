@@ -72,6 +72,7 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 }
 form.inline { display: flex; gap: 10px; margin: 22px 0 8px; }
 form.inline input { margin: 0; }
+.search { margin: 8px 0; }
 button.secondary { background: #eef1f7; color: #172033; }
 button.danger { background: #fdecea; color: #b42318; padding: 7px 12px; }
 button.small { padding: 7px 12px; }
