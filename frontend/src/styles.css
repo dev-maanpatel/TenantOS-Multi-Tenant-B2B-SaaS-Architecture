@@ -72,7 +72,16 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 }
 form.inline { display: flex; gap: 10px; margin: 22px 0 8px; }
 form.inline input { margin: 0; }
-.search { margin: 8px 0; }
+.filters { display: flex; gap: 10px; margin: 8px 0; }
+.filters input { flex: 1; min-width: 0; margin: 0; }
+.filters select {
+  padding: 0 12px;
+  border: 1px solid #dce2ec;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
 button.secondary { background: #eef1f7; color: #172033; }
 button.danger { background: #fdecea; color: #b42318; padding: 7px 12px; }
 button.small { padding: 7px 12px; }

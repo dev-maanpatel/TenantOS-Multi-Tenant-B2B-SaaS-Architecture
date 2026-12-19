@@ -13,6 +13,8 @@ export default function Dashboard() {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("oldest");
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -20,7 +22,9 @@ export default function Dashboard() {
     const term = search.trim();
     // Wait for a pause in typing, and ignore responses to outdated searches.
     const timer = setTimeout(() => {
-      api(term ? `/projects?search=${encodeURIComponent(term)}` : "/projects")
+      const query = new URLSearchParams({ sort });
+      if (term) query.set("search", term);
+      api(`/projects?${query}`)
         .then((d) => !stale && setProjects(d.projects))
         .catch((e) => {
           if (stale) return;
@@ -32,7 +36,7 @@ export default function Dashboard() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [user, search]);
+  }, [user, search, sort, refresh]);
 
   if (loading) return <main className="page"><p className="muted">Loading…</p></main>;
   if (!user) return <Navigate to="/" replace />;
@@ -41,8 +45,8 @@ export default function Dashboard() {
     event.preventDefault();
     setError("");
     try {
-      const { project } = await api("/projects", { method: "POST", body: { name } });
-      setProjects((p) => [...p, project]);
+      await api("/projects", { method: "POST", body: { name } });
+      setRefresh((n) => n + 1); // Reload so the new project lands in sorted position.
       setName("");
       setSearch("");
     } catch (e) {
@@ -65,6 +69,7 @@ export default function Dashboard() {
         body: { name: draft }
       });
       setProjects((p) => p.map((x) => (x.id === project.id ? project : x)));
+      setRefresh((n) => n + 1);
       setEditingId(null);
     } catch (e) {
       setError(e.message);
@@ -101,9 +106,16 @@ export default function Dashboard() {
           </form>
         )}
 
-        <input type="search" className="search" value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search projects" aria-label="Search projects" maxLength={120} />
+        <div className="filters">
+          <input type="search" value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search projects" aria-label="Search projects" maxLength={120} />
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort projects">
+            <option value="oldest">Oldest first</option>
+            <option value="newest">Newest first</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
 
         {error && <p className="error" role="alert">{error}</p>}
 
