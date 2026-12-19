@@ -12,7 +12,7 @@ export default function Dashboard() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState({ name: "", description: "" });
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("oldest");
   const [refresh, setRefresh] = useState(0);
@@ -59,7 +59,7 @@ export default function Dashboard() {
   function startEdit(project) {
     setError("");
     setEditingId(project.id);
-    setDraft(project.name);
+    setDraft({ name: project.name, description: project.description });
   }
 
   async function saveEdit(event) {
@@ -68,7 +68,7 @@ export default function Dashboard() {
     try {
       const { project } = await api(`/projects/${editingId}`, {
         method: "PATCH",
-        body: { name: draft }
+        body: draft
       });
       setProjects((p) => p.map((x) => (x.id === project.id ? project : x)));
       setRefresh((n) => n + 1);
@@ -132,10 +132,15 @@ export default function Dashboard() {
             {projects.map((p) => (
               <li key={p.id}>
                 {editingId === p.id ? (
-                  <form className="inline edit" onSubmit={saveEdit}>
-                    <input value={draft} onChange={(e) => setDraft(e.target.value)}
-                      aria-label="Project name" required maxLength={120} autoFocus
-                      onKeyDown={(e) => e.key === "Escape" && setEditingId(null)} />
+                  <form className="inline edit" onSubmit={saveEdit}
+                    onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}>
+                    <input value={draft.name}
+                      onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                      aria-label="Project name" required maxLength={120} autoFocus />
+                    <input value={draft.description}
+                      onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
+                      placeholder="Description (optional)" aria-label="Project description"
+                      maxLength={1000} />
                     <button type="submit" className="small">Save</button>
                     <button type="button" className="secondary small"
                       onClick={() => setEditingId(null)}>Cancel</button>
@@ -148,7 +153,7 @@ export default function Dashboard() {
                     </div>
                     <div className="actions">
                       {can(user, "manager") && (
-                        <button className="secondary small" onClick={() => startEdit(p)}>Rename</button>
+                        <button className="secondary small" onClick={() => startEdit(p)}>Edit</button>
                       )}
                       {can(user, "admin") && (
                         <button className="danger" onClick={() => removeProject(p.id)}>Delete</button>
