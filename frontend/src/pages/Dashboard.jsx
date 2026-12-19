@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { can, useAuth } from "../auth.jsx";
 import { getTenantFromHost } from "../lib/tenant.js";
+import Progress from "../components/Progress.jsx";
 
 export default function Dashboard() {
   const { user, loading, logout } = useAuth();
@@ -148,8 +149,9 @@ export default function Dashboard() {
                 ) : (
                   <>
                     <div className="project-info">
-                      <span>{p.name}</span>
+                      <Link to={`/projects/${p.id}`}>{p.name}</Link>
                       {p.description && <p className="muted">{p.description}</p>}
+                      <Progress {...p.taskCounts} />
                     </div>
                     <div className="actions">
                       {can(user, "manager") && (

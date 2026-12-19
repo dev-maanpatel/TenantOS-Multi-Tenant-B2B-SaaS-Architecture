@@ -1,11 +1,20 @@
 import { Router } from "express";
 import { PROJECT_SORTS, projectStore } from "../data/projectStore.js";
+import { taskStore } from "../data/taskStore.js";
+import taskRoutes from "./tasks.js";
 import { requireTenant } from "../middleware/requireTenant.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { requireRole } from "../middleware/authorize.js";
 
 const router = Router();
 router.use(requireTenant, authenticate);
+router.use("/:projectId/tasks", taskRoutes);
+
+// Adds { total, done } so the dashboard can show progress without extra requests.
+const withCounts = (tenantId, project) => ({
+  ...project,
+  taskCounts: taskStore.counts(tenantId, project.id)
+});
 
 function validateName(name) {
   if (typeof name !== "string" || !name.trim() || name.length > 120) {
@@ -42,13 +51,15 @@ router.get("/", (req, res) => {
   const { search, sort } = req.query;
   const error = validateSearch(search) || validateSort(sort);
   if (error) return res.status(400).json({ success: false, message: error });
-  res.json({ success: true, projects: projectStore.list(req.tenant.tenantId, { search, sort }) });
+  const { tenantId } = req.tenant;
+  const projects = projectStore.list(tenantId, { search, sort });
+  res.json({ success: true, projects: projects.map((p) => withCounts(tenantId, p)) });
 });
 
 router.get("/:id", (req, res) => {
   const project = projectStore.get(req.tenant.tenantId, req.params.id);
   if (!project) return notFound(res);
-  res.json({ success: true, project });
+  res.json({ success: true, project: withCounts(req.tenant.tenantId, project) });
 });
 
 // Managers and admins can create.
@@ -62,7 +73,7 @@ router.post("/", requireRole("manager"), (req, res) => {
     { name: name.trim(), description: description?.trim() },
     req.user.id
   );
-  res.status(201).json({ success: true, project });
+  res.status(201).json({ success: true, project: withCounts(req.tenant.tenantId, project) });
 });
 
 // Managers and admins can update name and/or description.
@@ -79,13 +90,14 @@ router.patch("/:id", requireRole("manager"), (req, res) => {
   if (description !== undefined) changes.description = description.trim();
   const project = projectStore.update(req.tenant.tenantId, req.params.id, changes);
   if (!project) return notFound(res);
-  res.json({ success: true, project });
+  res.json({ success: true, project: withCounts(req.tenant.tenantId, project) });
 });
 
-// Only admins can delete.
+// Only admins can delete. The project's tasks go with it.
 router.delete("/:id", requireRole("admin"), (req, res) => {
   const removed = projectStore.remove(req.tenant.tenantId, req.params.id);
   if (!removed) return notFound(res);
+  taskStore.removeProject(req.tenant.tenantId, req.params.id);
   res.json({ success: true });
 });
 
