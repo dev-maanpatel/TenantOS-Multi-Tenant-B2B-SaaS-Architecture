@@ -21,11 +21,21 @@ function validateDescription(description) {
   return null;
 }
 
+function validateSearch(search) {
+  if (search !== undefined && (typeof search !== "string" || search.length > 120)) {
+    return "search must be a string (max 120 chars)";
+  }
+  return null;
+}
+
 const notFound = (res) => res.status(404).json({ success: false, message: "Project not found" });
 
-// Any signed-in member can read.
+// Any signed-in member can read. ?search= filters by name or description.
 router.get("/", (req, res) => {
-  res.json({ success: true, projects: projectStore.list(req.tenant.tenantId) });
+  const { search } = req.query;
+  const error = validateSearch(search);
+  if (error) return res.status(400).json({ success: false, message: error });
+  res.json({ success: true, projects: projectStore.list(req.tenant.tenantId, search) });
 });
 
 router.get("/:id", (req, res) => {

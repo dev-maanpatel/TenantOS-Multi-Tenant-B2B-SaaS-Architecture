@@ -160,3 +160,25 @@ test("get and update a single project, scoped to the tenant", async () => {
     404
   );
 });
+
+test("project search matches name or description within the tenant", async () => {
+  const acme = await login("acme", "admin@acme.com");
+  const globex = await login("globex", "admin@globex.com");
+  const add = (tenant, token, body) =>
+    call(tenant, "/api/projects", { method: "POST", token, body });
+
+  await add("acme", acme, { name: "Website Redesign" });
+  await add("acme", acme, { name: "Launch", description: "New website copy" });
+  await add("acme", acme, { name: "Payroll" });
+  await add("globex", globex, { name: "Globex website" });
+
+  const names = async (query) =>
+    (await call("acme", `/api/projects${query}`, { token: acme })).json.projects.map((p) => p.name);
+
+  assert.deepEqual(await names("?search=WEBSITE"), ["Website Redesign", "Launch"]);
+  assert.deepEqual(await names("?search=nothing"), []);
+  assert.equal((await names("?search=")).length, 3);
+
+  const repeated = await call("acme", "/api/projects?search=a&search=b", { token: acme });
+  assert.equal(repeated.status, 400);
+});

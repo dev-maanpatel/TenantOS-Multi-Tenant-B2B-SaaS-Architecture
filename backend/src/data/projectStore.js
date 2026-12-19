@@ -10,7 +10,15 @@ function bucket(tenantId) {
 }
 
 export const projectStore = {
-  list: (tenantId) => [...bucket(tenantId).values()],
+  // Optional case-insensitive search over name and description.
+  list(tenantId, search = "") {
+    const projects = [...bucket(tenantId).values()];
+    const term = search.trim().toLowerCase();
+    if (!term) return projects;
+    return projects.filter((p) =>
+      [p.name, p.description].some((text) => text.toLowerCase().includes(term))
+    );
+  },
   get: (tenantId, id) => bucket(tenantId).get(id) || null,
   create(tenantId, { name, description = "" }, createdBy) {
     const project = {
