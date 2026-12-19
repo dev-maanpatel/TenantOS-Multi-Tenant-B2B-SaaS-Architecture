@@ -72,11 +72,23 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 }
 form.inline { display: flex; gap: 10px; margin: 22px 0 8px; }
 form.inline input { margin: 0; }
+.filters { display: flex; gap: 10px; margin: 8px 0; }
+.filters input { flex: 1; min-width: 0; margin: 0; }
+select {
+  padding: 7px 12px;
+  border: 1px solid #dce2ec;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
 button.secondary { background: #eef1f7; color: #172033; }
 button.danger { background: #fdecea; color: #b42318; padding: 7px 12px; }
 button.small { padding: 7px 12px; }
 .actions { display: flex; gap: 8px; }
-form.inline.edit { flex: 1; margin: 0; }
+.project-info { flex: 1; min-width: 0; margin-right: 12px; overflow-wrap: anywhere; }
+.project-info p { margin: 4px 0 0; font-size: 14px; }
+form.inline.edit { flex: 1; flex-wrap: wrap; margin: 0; }
 form.inline.edit input { padding: 7px 10px; }
 .list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; }
 .list li {
@@ -94,3 +106,16 @@ form.inline.edit input { padding: 7px 10px; }
   font-size: 16px;
   vertical-align: middle;
 }
+
+.project-info a { color: #3345b0; font-weight: 650; text-decoration: none; }
+.project-info a:hover { text-decoration: underline; }
+.back { color: #4256d0; font-size: 14px; text-decoration: none; }
+.project-title { overflow-wrap: anywhere; }
+.progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; }
+.progress progress { width: 120px; height: 8px; accent-color: #4256d0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.tabs button[aria-pressed="true"] { background: #4256d0; color: white; }
+.task-done { color: #68738a; text-decoration: line-through; }
+.priority { color: #68738a; font-size: 12px; font-weight: 700; }
+.priority.medium { color: #8a5a00; }
+.priority.high { color: #b42318; }
