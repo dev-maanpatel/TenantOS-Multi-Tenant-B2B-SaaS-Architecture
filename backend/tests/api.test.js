@@ -201,3 +201,20 @@ test("project list can be sorted and combined with search", async () => {
     assert.equal((await call("acme", `/api/projects${query}`, { token })).status, 400);
   }
 });
+
+test("project descriptions are trimmed on create and update", async () => {
+  const token = await login("acme", "admin@acme.com");
+  const created = await call("acme", "/api/projects", {
+    method: "POST", token, body: { name: "Launch", description: "  First draft  " }
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.json.project.description, "First draft");
+
+  const updated = await call("acme", `/api/projects/${created.json.project.id}`, {
+    method: "PATCH", token, body: { description: "  Final copy  " }
+  });
+  assert.equal(updated.json.project.description, "Final copy");
+
+  const plain = await call("acme", "/api/projects", { method: "POST", token, body: { name: "Plain" } });
+  assert.equal(plain.json.project.description, "");
+});

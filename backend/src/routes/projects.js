@@ -59,7 +59,7 @@ router.post("/", requireRole("manager"), (req, res) => {
 
   const project = projectStore.create(
     req.tenant.tenantId,
-    { name: name.trim(), description },
+    { name: name.trim(), description: description?.trim() },
     req.user.id
   );
   res.status(201).json({ success: true, project });
@@ -76,7 +76,7 @@ router.patch("/:id", requireRole("manager"), (req, res) => {
 
   const changes = {};
   if (name !== undefined) changes.name = name.trim();
-  if (description !== undefined) changes.description = description;
+  if (description !== undefined) changes.description = description.trim();
   const project = projectStore.update(req.tenant.tenantId, req.params.id, changes);
   if (!project) return notFound(res);
   res.json({ success: true, project });
