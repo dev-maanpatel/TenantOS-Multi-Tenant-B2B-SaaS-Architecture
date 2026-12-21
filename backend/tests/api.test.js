@@ -1,37 +1,8 @@
-import { test, before, after, beforeEach } from "node:test";
+import { call, DEMO_PASSWORD, login, useServer } from "./helpers.js";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "../src/app.js";
-import { projectStore } from "../src/data/projectStore.js";
-import { DEMO_PASSWORD } from "../src/data/demoUsers.js";
 
-let server;
-let base;
-
-before(async () => {
-  server = createApp().listen(0);
-  await new Promise((r) => server.once("listening", r));
-  base = `http://127.0.0.1:${server.address().port}`;
-});
-after(() => server.close());
-beforeEach(() => projectStore.clear());
-
-async function call(tenant, path, { method = "GET", token, body } = {}) {
-  const res = await fetch(base + path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(tenant ? { "x-tenant": tenant } : {}),
-      ...(token ? { authorization: `Bearer ${token}` } : {})
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  return { status: res.status, json: await res.json() };
-}
-
-async function login(tenant, email, password = DEMO_PASSWORD) {
-  const r = await call(tenant, "/api/auth/login", { method: "POST", body: { email, password } });
-  return r.json.token;
-}
+useServer();
 
 test("health works without a tenant", async () => {
   const r = await call(null, "/api/health");

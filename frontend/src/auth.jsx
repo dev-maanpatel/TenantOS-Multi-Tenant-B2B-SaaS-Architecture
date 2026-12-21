@@ -22,13 +22,22 @@ export function AuthProvider({ children }) {
     setUser(data.user);
   }
 
+  // The server ends every session on a password change, so keep the new token.
+  async function changePassword(currentPassword, newPassword) {
+    const { token } = await api("/auth/password", {
+      method: "POST",
+      body: { currentPassword, newPassword }
+    });
+    tokenStore.set(token);
+  }
+
   function logout() {
     tokenStore.clear();
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, changePassword }}>
       {children}
     </AuthContext.Provider>
   );

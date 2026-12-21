@@ -1,51 +1,54 @@
 import { randomUUID } from "node:crypto";
+import { getDb } from "./db.js";
 
 export const TASK_STATUSES = ["todo", "in_progress", "done"];
 export const TASK_PRIORITIES = ["low", "medium", "high"];
 
-// In-memory tasks, keyed by tenant and then project, so a project ID from one
-// tenant never reaches another tenant's tasks.
-const byTenant = new Map();
-
-// Read-only lookup: returns undefined instead of creating empty buckets.
-const find = (tenantId, projectId) => byTenant.get(tenantId)?.get(projectId);
-
-function bucket(tenantId, projectId) {
-  if (!byTenant.has(tenantId)) byTenant.set(tenantId, new Map());
-  const projects = byTenant.get(tenantId);
-  if (!projects.has(projectId)) projects.set(projectId, new Map());
-  return projects.get(projectId);
-}
+const fromRow = (row) =>
+  row
+    ? {
+        id: row.id,
+        projectId: row.project_id,
+        title: row.title,
+        status: row.status,
+        priority: row.priority,
+        createdBy: row.created_by,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
+      }
+    : null;
 
 export const taskStore = {
-  list(tenantId, projectId, { status } = {}) {
-    const tasks = [...(find(tenantId, projectId)?.values() ?? [])];
-    return status ? tasks.filter((t) => t.status === status) : tasks;
-  },
-  counts(tenantId, projectId) {
-    const tasks = this.list(tenantId, projectId);
-    return { total: tasks.length, done: tasks.filter((t) => t.status === "done").length };
-  },
+  list: (tenantId, projectId, { status = null } = {}) =>
+    getDb(tenantId)
+      .prepare("SELECT * FROM tasks WHERE project_id = ? AND status = COALESCE(?, status) ORDER BY seq")
+      .all(projectId, status)
+      .map(fromRow),
+  get: (tenantId, projectId, id) =>
+    fromRow(
+      getDb(tenantId).prepare("SELECT * FROM tasks WHERE id = ? AND project_id = ?").get(id, projectId)
+    ),
   create(tenantId, projectId, { title, status = "todo", priority = "medium" }, createdBy) {
-    const task = {
-      id: randomUUID(),
-      projectId,
-      title,
-      status,
-      priority,
-      createdBy,
-      createdAt: new Date().toISOString()
-    };
-    bucket(tenantId, projectId).set(task.id, task);
-    return task;
+    const id = randomUUID();
+    getDb(tenantId)
+      .prepare(
+        `INSERT INTO tasks (id, project_id, title, status, priority, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(id, projectId, title, status, priority, createdBy, new Date().toISOString());
+    return this.get(tenantId, projectId, id);
   },
-  update(tenantId, projectId, id, changes) {
-    const task = find(tenantId, projectId)?.get(id);
-    if (!task) return null;
-    Object.assign(task, changes, { updatedAt: new Date().toISOString() });
-    return task;
+  // Omitted fields keep their current value.
+  update(tenantId, projectId, id, { title = null, status = null, priority = null }) {
+    getDb(tenantId)
+      .prepare(
+        `UPDATE tasks SET title = COALESCE(?, title), status = COALESCE(?, status),
+         priority = COALESCE(?, priority), updated_at = ? WHERE id = ? AND project_id = ?`
+      )
+      .run(title, status, priority, new Date().toISOString(), id, projectId);
+    return this.get(tenantId, projectId, id);
   },
-  remove: (tenantId, projectId, id) => find(tenantId, projectId)?.delete(id) ?? false,
-  removeProject: (tenantId, projectId) => byTenant.get(tenantId)?.delete(projectId) ?? false,
-  clear: () => byTenant.clear()
+  remove: (tenantId, projectId, id) =>
+    getDb(tenantId).prepare("DELETE FROM tasks WHERE id = ? AND project_id = ?").run(id, projectId)
+      .changes > 0
 };

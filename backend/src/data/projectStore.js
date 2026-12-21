@@ -1,15 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { getDb } from "./db.js";
 
-// In-memory, per-tenant store. Every read/write is keyed by tenantId, so one
-// tenant can never see another's rows. Swap for per-tenant DB connections later.
-const byTenant = new Map();
-
-function bucket(tenantId) {
-  if (!byTenant.has(tenantId)) byTenant.set(tenantId, new Map());
-  return byTenant.get(tenantId);
-}
-
-// Rows are stored in creation order, so "oldest" needs no work.
+// Rows are read in creation order, so "oldest" needs no work.
 const sorters = {
   oldest: (projects) => projects,
   newest: (projects) => projects.reverse(),
@@ -19,33 +11,53 @@ const sorters = {
 
 export const PROJECT_SORTS = Object.keys(sorters);
 
+const SELECT = `
+  SELECT p.*, COUNT(t.id) AS total, COUNT(CASE WHEN t.status = 'done' THEN 1 END) AS done
+  FROM projects p LEFT JOIN tasks t ON t.project_id = p.id`;
+
+const fromRow = (row) => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  createdBy: row.created_by,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+  taskCounts: { total: row.total, done: row.done }
+});
+
 export const projectStore = {
-  // Optional case-insensitive search over name and description.
+  // Search and name order run in JS because SQLite only ignores case for ASCII.
   list(tenantId, { search = "", sort = "oldest" } = {}) {
     const term = search.trim().toLowerCase();
-    const matches = [...bucket(tenantId).values()].filter((p) =>
-      [p.name, p.description].some((text) => text.toLowerCase().includes(term))
-    );
+    const matches = getDb(tenantId)
+      .prepare(`${SELECT} GROUP BY p.seq ORDER BY p.seq`)
+      .all()
+      .map(fromRow)
+      .filter((p) => [p.name, p.description].some((text) => text.toLowerCase().includes(term)));
     return sorters[sort](matches);
   },
-  get: (tenantId, id) => bucket(tenantId).get(id) || null,
+  get(tenantId, id) {
+    const row = getDb(tenantId).prepare(`${SELECT} WHERE p.id = ? GROUP BY p.seq`).get(id);
+    return row ? fromRow(row) : null;
+  },
   create(tenantId, { name, description = "" }, createdBy) {
-    const project = {
-      id: randomUUID(),
-      name,
-      description,
-      createdBy,
-      createdAt: new Date().toISOString()
-    };
-    bucket(tenantId).set(project.id, project);
-    return project;
+    const id = randomUUID();
+    getDb(tenantId)
+      .prepare("INSERT INTO projects (id, name, description, created_by, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(id, name, description, createdBy, new Date().toISOString());
+    return this.get(tenantId, id);
   },
-  update(tenantId, id, changes) {
-    const project = bucket(tenantId).get(id);
-    if (!project) return null;
-    Object.assign(project, changes, { updatedAt: new Date().toISOString() });
-    return project;
+  // Omitted fields keep their current value.
+  update(tenantId, id, { name = null, description = null }) {
+    getDb(tenantId)
+      .prepare(
+        `UPDATE projects SET name = COALESCE(?, name), description = COALESCE(?, description),
+         updated_at = ? WHERE id = ?`
+      )
+      .run(name, description, new Date().toISOString(), id);
+    return this.get(tenantId, id);
   },
-  remove: (tenantId, id) => bucket(tenantId).delete(id),
-  clear: () => byTenant.clear()
+  // The project's tasks are removed by ON DELETE CASCADE.
+  remove: (tenantId, id) =>
+    getDb(tenantId).prepare("DELETE FROM projects WHERE id = ?").run(id).changes > 0
 };

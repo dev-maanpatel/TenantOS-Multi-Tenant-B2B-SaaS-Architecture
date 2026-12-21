@@ -4,6 +4,7 @@ import { resolveTenant } from "./middleware/resolveTenant.js";
 import { requireTenant } from "./middleware/requireTenant.js";
 import authRoutes from "./routes/auth.js";
 import projectRoutes from "./routes/projects.js";
+import userRoutes from "./routes/users.js";
 
 export function createApp() {
   const app = express();
@@ -24,6 +25,7 @@ export function createApp() {
 
   app.use("/api/auth", authRoutes);
   app.use("/api/projects", projectRoutes);
+  app.use("/api/users", userRoutes);
 
   app.use("/api", (req, res) => {
     res.status(404).json({ success: false, message: "Route not found" });

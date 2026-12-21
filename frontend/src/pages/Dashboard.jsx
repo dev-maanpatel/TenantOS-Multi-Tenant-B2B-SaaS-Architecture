@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { can, useAuth } from "../auth.jsx";
-import { getTenantFromHost } from "../lib/tenant.js";
 import Progress from "../components/Progress.jsx";
 
 export default function Dashboard() {
-  const { user, loading, logout } = useAuth();
-  const tenant = getTenantFromHost();
+  const { user, logout } = useAuth();
   const [projects, setProjects] = useState([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -19,7 +17,6 @@ export default function Dashboard() {
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
     let stale = false;
     const term = search.trim();
     // Wait for a pause in typing, and ignore responses to outdated searches.
@@ -38,10 +35,7 @@ export default function Dashboard() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [user, search, sort, refresh]);
-
-  if (loading) return <main className="page"><p className="muted">Loading…</p></main>;
-  if (!user) return <Navigate to="/" replace />;
+  }, [search, sort, refresh]);
 
   async function addProject(event) {
     event.preventDefault();
@@ -79,7 +73,8 @@ export default function Dashboard() {
     }
   }
 
-  async function removeProject(id) {
+  async function removeProject({ id, name: projectName }) {
+    if (!window.confirm(`Delete ${projectName} and all of its tasks?`)) return;
     setError("");
     try {
       await api(`/projects/${id}`, { method: "DELETE" });
@@ -90,84 +85,75 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="page">
-      <section className="panel">
-        <header className="panel-head">
-          <div>
-            <p className="eyebrow">{tenant?.toUpperCase()} WORKSPACE</p>
-            <h1>Projects <span className="count">{projects.length}</span></h1>
-            <p className="muted">{user.name} · <span className="badge">{user.role}</span></p>
-          </div>
-          <button className="secondary" onClick={logout}>Sign out</button>
-        </header>
+    <>
+      <h1>Projects <span className="count">{projects.length}</span></h1>
 
-        {can(user, "manager") && (
-          <form className="inline" onSubmit={addProject}>
-            <input value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="New project name" aria-label="New project name" required maxLength={120} />
-            <input value={description} onChange={(e) => setDescription(e.target.value)}
-              placeholder="Description (optional)" aria-label="New project description" maxLength={1000} />
-            <button type="submit">Add</button>
-          </form>
-        )}
+      {can(user, "manager") && (
+        <form className="inline" onSubmit={addProject}>
+          <input value={name} onChange={(e) => setName(e.target.value)}
+            placeholder="New project name" aria-label="New project name" required maxLength={120} />
+          <input value={description} onChange={(e) => setDescription(e.target.value)}
+            placeholder="Description (optional)" aria-label="New project description" maxLength={1000} />
+          <button type="submit">Add</button>
+        </form>
+      )}
 
-        <div className="filters">
-          <input type="search" value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search projects" aria-label="Search projects" maxLength={120} />
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort projects">
-            <option value="oldest">Oldest first</option>
-            <option value="newest">Newest first</option>
-            <option value="name">Name A–Z</option>
-          </select>
-        </div>
+      <div className="filters">
+        <input type="search" value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search projects" aria-label="Search projects" maxLength={120} />
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort projects">
+          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest first</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
 
-        {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
-        {projects.length === 0 ? (
-          <p className="muted">
-            {search.trim() ? "No projects match your search." : "No projects yet."}
-          </p>
-        ) : (
-          <ul className="list">
-            {projects.map((p) => (
-              <li key={p.id}>
-                {editingId === p.id ? (
-                  <form className="inline edit" onSubmit={saveEdit}
-                    onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}>
-                    <input value={draft.name}
-                      onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-                      aria-label="Project name" required maxLength={120} autoFocus />
-                    <input value={draft.description}
-                      onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-                      placeholder="Description (optional)" aria-label="Project description"
-                      maxLength={1000} />
-                    <button type="submit" className="small">Save</button>
-                    <button type="button" className="secondary small"
-                      onClick={() => setEditingId(null)}>Cancel</button>
-                  </form>
-                ) : (
-                  <>
-                    <div className="project-info">
-                      <Link to={`/projects/${p.id}`}>{p.name}</Link>
-                      {p.description && <p className="muted">{p.description}</p>}
-                      <Progress {...p.taskCounts} />
-                    </div>
-                    <div className="actions">
-                      {can(user, "manager") && (
-                        <button className="secondary small" onClick={() => startEdit(p)}>Edit</button>
-                      )}
-                      {can(user, "admin") && (
-                        <button className="danger" onClick={() => removeProject(p.id)}>Delete</button>
-                      )}
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </main>
+      {projects.length === 0 ? (
+        <p className="muted">
+          {search.trim() ? "No projects match your search." : "No projects yet."}
+        </p>
+      ) : (
+        <ul className="list">
+          {projects.map((p) => (
+            <li key={p.id}>
+              {editingId === p.id ? (
+                <form className="inline edit" onSubmit={saveEdit}
+                  onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}>
+                  <input value={draft.name}
+                    onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                    aria-label="Project name" required maxLength={120} autoFocus />
+                  <input value={draft.description}
+                    onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
+                    placeholder="Description (optional)" aria-label="Project description"
+                    maxLength={1000} />
+                  <button type="submit" className="small">Save</button>
+                  <button type="button" className="secondary small"
+                    onClick={() => setEditingId(null)}>Cancel</button>
+                </form>
+              ) : (
+                <>
+                  <div className="project-info">
+                    <Link to={`/projects/${p.id}`}>{p.name}</Link>
+                    {p.description && <p className="muted">{p.description}</p>}
+                    <Progress {...p.taskCounts} />
+                  </div>
+                  <div className="actions">
+                    {can(user, "manager") && (
+                      <button className="secondary small" onClick={() => startEdit(p)}>Edit</button>
+                    )}
+                    {can(user, "admin") && (
+                      <button className="danger" onClick={() => removeProject(p)}>Delete</button>
+                    )}
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

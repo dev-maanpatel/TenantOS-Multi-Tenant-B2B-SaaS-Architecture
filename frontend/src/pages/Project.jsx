@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { can, useAuth } from "../auth.jsx";
 import Progress from "../components/Progress.jsx";
@@ -15,7 +15,7 @@ function Options({ labels }) {
 
 export default function Project() {
   const { id } = useParams();
-  const { user, loading, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -24,7 +24,6 @@ export default function Project() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!user) return;
     let stale = false;
     setProject(null);
     setError("");
@@ -42,21 +41,16 @@ export default function Project() {
     return () => {
       stale = true;
     };
-  }, [user, id]);
-
-  if (loading) return <main className="page"><p className="muted">Loading…</p></main>;
-  if (!user) return <Navigate to="/" replace />;
+  }, [id]);
 
   if (!project) {
     return (
-      <main className="page">
-        <section className="panel">
-          <Link to="/dashboard" className="back">← All projects</Link>
-          {error
-            ? <p className="error" role="alert">{error}</p>
-            : <p className="muted">Loading project…</p>}
-        </section>
-      </main>
+      <>
+        <Link to="/dashboard" className="back">← All projects</Link>
+        {error
+          ? <p className="error" role="alert">{error}</p>
+          : <p className="muted">Loading project…</p>}
+      </>
     );
   }
 
@@ -106,61 +100,59 @@ export default function Project() {
   );
 
   return (
-    <main className="page">
-      <section className="panel">
-        <Link to="/dashboard" className="back">← All projects</Link>
-        <h1 className="project-title">{project.name}</h1>
-        {project.description && <p className="muted">{project.description}</p>}
-        <Progress done={countOf("done")} total={tasks.length} />
+    <>
+      <Link to="/dashboard" className="back">← All projects</Link>
+      <h1 className="project-title">{project.name}</h1>
+      {project.description && <p className="muted">{project.description}</p>}
+      <Progress done={countOf("done")} total={tasks.length} />
 
-        <form className="inline" onSubmit={addTask}>
-          <input value={title} onChange={(e) => setTitle(e.target.value)}
-            placeholder="New task" aria-label="New task title" required maxLength={200} />
-          <select value={priority} onChange={(e) => setPriority(e.target.value)}
-            aria-label="New task priority">
-            <Options labels={PRIORITIES} />
-          </select>
-          <button type="submit">Add</button>
-        </form>
+      <form className="inline" onSubmit={addTask}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)}
+          placeholder="New task" aria-label="New task title" required maxLength={200} />
+        <select value={priority} onChange={(e) => setPriority(e.target.value)}
+          aria-label="New task priority">
+          <Options labels={PRIORITIES} />
+        </select>
+        <button type="submit">Add</button>
+      </form>
 
-        <div className="tabs" role="group" aria-label="Filter tasks by status">
-          {filters.map(([value, label, count]) => (
-            <button key={value} type="button" className="secondary small"
-              aria-pressed={filter === value} onClick={() => setFilter(value)}>
-              {label} ({count})
-            </button>
+      <div className="tabs" role="group" aria-label="Filter tasks by status">
+        {filters.map(([value, label, count]) => (
+          <button key={value} type="button" className="secondary small"
+            aria-pressed={filter === value} onClick={() => setFilter(value)}>
+            {label} ({count})
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      {visible.length === 0 ? (
+        <p className="muted">
+          {tasks.length === 0 ? "No tasks yet. Add the first one above." : "No tasks with this status."}
+        </p>
+      ) : (
+        <ul className="list">
+          {visible.map((t) => (
+            <li key={t.id}>
+              <div className="project-info">
+                <span className={t.status === "done" ? "task-done" : undefined}>{t.title}</span>
+                <p><span className={`priority ${t.priority}`}>{PRIORITIES[t.priority]} priority</span></p>
+              </div>
+              <div className="actions">
+                <select value={t.status} aria-label={`Status of ${t.title}`}
+                  onChange={(e) => updateTask(t.id, { status: e.target.value })}>
+                  <Options labels={STATUSES} />
+                </select>
+                {can(user, "manager") && (
+                  <button className="danger" aria-label={`Delete ${t.title}`}
+                    onClick={() => removeTask(t.id)}>Delete</button>
+                )}
+              </div>
+            </li>
           ))}
-        </div>
-
-        {error && <p className="error" role="alert">{error}</p>}
-
-        {visible.length === 0 ? (
-          <p className="muted">
-            {tasks.length === 0 ? "No tasks yet. Add the first one above." : "No tasks with this status."}
-          </p>
-        ) : (
-          <ul className="list">
-            {visible.map((t) => (
-              <li key={t.id}>
-                <div className="project-info">
-                  <span className={t.status === "done" ? "task-done" : undefined}>{t.title}</span>
-                  <p><span className={`priority ${t.priority}`}>{PRIORITIES[t.priority]} priority</span></p>
-                </div>
-                <div className="actions">
-                  <select value={t.status} aria-label={`Status of ${t.title}`}
-                    onChange={(e) => updateTask(t.id, { status: e.target.value })}>
-                    <Options labels={STATUSES} />
-                  </select>
-                  {can(user, "manager") && (
-                    <button className="danger" aria-label={`Delete ${t.title}`}
-                      onClick={() => removeTask(t.id)}>Delete</button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </main>
+        </ul>
+      )}
+    </>
   );
 }

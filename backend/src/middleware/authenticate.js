@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
-import { findUserById } from "../data/demoUsers.js";
+import { publicUser, userStore } from "../data/userStore.js";
 
 // Verifies the bearer token AND that it was issued for the tenant being
 // requested. A valid token from acme must never work on globex.
@@ -23,11 +23,16 @@ export function authenticate(req, res, next) {
     return res.status(403).json({ success: false, message: "Token does not belong to this tenant" });
   }
 
-  const user = findUserById(req.tenant.tenantId, payload.sub);
+  const user = userStore.get(req.tenant.tenantId, payload.sub);
   if (!user) {
     return res.status(401).json({ success: false, message: "User no longer exists" });
   }
 
-  req.user = { id: user.id, email: user.email, name: user.name, role: user.role };
+  // Tokens issued before the last password change are no longer valid.
+  if (payload.tokenVersion !== user.tokenVersion) {
+    return res.status(401).json({ success: false, message: "Session expired, sign in again" });
+  }
+
+  req.user = publicUser(user);
   next();
 }

@@ -8,14 +8,14 @@ A multi-tenant B2B SaaS starter: each organization gets its own subdomain
 - **Authentication** — per-tenant email/password login, bcrypt-hashed passwords, signed JWTs, login rate limiting.
 - **Tenant-bound tokens** — a token issued for `acme` is rejected on `globex` (403).
 - **RBAC** — `member` < `manager` < `admin`, enforced by `requireRole()` middleware.
-- **Tenant-scoped data** — sample `projects` resource; every query is keyed by tenant ID.
+- **A database per tenant** — each tenant has its own SQLite file with versioned migrations, using Node's built-in driver.
 - **Tasks** — each project has tasks with a status and priority; project lists include progress counts.
-- **React frontend** — tenant-aware login, session restore, role-aware dashboard, project task page.
+- **Team management** — admins add and remove people and change roles; changes apply to open sessions at once.
+- **Password changes** — anyone can change their own password, which signs out their other sessions.
+- **React frontend** — tenant-aware login, session restore, role-aware dashboard, project, team and account pages.
 - **Tests + CI** — API tests cover auth, RBAC and cross-tenant isolation; GitHub Actions runs them and builds the frontend.
 
-> Still placeholders: the registry and users are in-memory demo data and there are no real
-> database connections yet. Replace `masterTenantRegistry.js`, `demoUsers.js`,
-> `projectStore.js` and `taskStore.js` with per-tenant DB access next.
+> Still a placeholder: the tenant list is hard-coded in `masterTenantRegistry.js`.
 
 ## Structure
 ```
@@ -24,19 +24,24 @@ backend/
     app.js                 Express app factory (used by server + tests)
     server.js              Starts the HTTP server
     config/                env, roles, master tenant registry
-    middleware/            resolveTenant, requireTenant, authenticate, authorize, rateLimit
-    routes/                auth, projects, tasks
-    data/                  demo users, in-memory per-tenant project and task stores
-  tests/                   api.test.js, tasks.test.js
+    middleware/            resolveTenant, requireTenant, authenticate, authorize, rateLimit, asyncHandler
+    routes/                auth, projects, tasks, users
+    lib/                   shared input validation
+    scripts/               createUser command
+    data/                  database connections + migrations, stores, demo users
+  tests/                   api, tasks and users tests
+  data/                    tenant databases (created on first use, not committed)
 frontend/
   src/
-    pages/                 Login, Dashboard, Project
-    components/            Progress bar
+    pages/                 Login, Dashboard, Project, Team, Account
+    components/            Layout (navigation + sign-in check), Progress bar
     lib/                   api client, tenant-from-host helper
     auth.jsx               Auth context + role helper
 ```
 
 ## Run locally
+Requires Node.js 22.13 or newer.
+
 ```bash
 # backend (http://localhost:5000)
 cd backend
@@ -54,7 +59,8 @@ Open `http://acme.localhost:5173` (modern browsers resolve `*.localhost` automat
 The Vite dev server proxies `/api` to the backend and keeps the subdomain in the `Host` header.
 
 ### Demo accounts
-Password for all: `Password123!`
+Password for all: `Password123!`. They are added when a tenant database is first created, except in
+production. To start over, stop the backend and delete `backend/data`.
 
 | Tenant | Email | Role |
 | --- | --- | --- |
@@ -76,6 +82,9 @@ cd backend && npm test
 | GET | `/api/tenant` | tenant subdomain required |
 | POST | `/api/auth/login` | tenant subdomain required |
 | GET | `/api/auth/me` | signed in |
+| POST | `/api/auth/password` | signed in |
+| GET, POST | `/api/users` | admin |
+| PATCH, DELETE | `/api/users/:id` (not yourself) | admin |
 | GET | `/api/projects?search=&sort=` (both optional; sort: `oldest`, `newest`, `name`) | member+ |
 | GET | `/api/projects/:id` | member+ |
 | POST | `/api/projects` | manager+ |
@@ -91,5 +100,8 @@ This override is **disabled when `NODE_ENV=production`**.
 
 ## Production notes
 - Set `JWT_SECRET` (the server refuses to start in production without it) and `BASE_DOMAIN`.
-- Remove `demoUsers.js` and the demo-credentials hint in `Login.jsx`.
+- Demo users are not created when `NODE_ENV=production`. Add the first admin of each tenant with
+  `NEW_USER_PASSWORD=... npm run create-user -- acme you@company.com "Your Name" admin`.
+- Keep `DATA_DIR` on a persistent disk and back it up; it holds all tenant data.
+- Remove the demo-credentials hint in `Login.jsx`.
 - Use a shared store (e.g. Redis) for rate limiting when running multiple instances.

@@ -1,52 +1,22 @@
-import { test, before, after, beforeEach } from "node:test";
+import { call, login, useServer } from "./helpers.js";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "../src/app.js";
-import { projectStore } from "../src/data/projectStore.js";
 import { taskStore } from "../src/data/taskStore.js";
-import { DEMO_PASSWORD } from "../src/data/demoUsers.js";
 
-let server;
-let base;
 let admin;
 let manager;
 let member;
 let globexAdmin;
 let projectId;
 
-async function call(tenant, path, { method = "GET", token, body } = {}) {
-  const res = await fetch(base + path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      "x-tenant": tenant,
-      ...(token ? { authorization: `Bearer ${token}` } : {})
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  return { status: res.status, json: await res.json() };
-}
-
-async function login(tenant, email) {
-  const r = await call(tenant, "/api/auth/login", {
-    method: "POST", body: { email, password: DEMO_PASSWORD }
-  });
-  return r.json.token;
-}
-
-before(async () => {
-  server = createApp().listen(0);
-  await new Promise((r) => server.once("listening", r));
-  base = `http://127.0.0.1:${server.address().port}`;
+useServer(async () => {
   admin = await login("acme", "admin@acme.com");
   manager = await login("acme", "manager@acme.com");
   member = await login("acme", "member@acme.com");
   globexAdmin = await login("globex", "admin@globex.com");
 });
-after(() => server.close());
 
 beforeEach(async () => {
-  projectStore.clear();
-  taskStore.clear();
   const r = await call("acme", "/api/projects", {
     method: "POST", token: admin, body: { name: "Launch" }
   });
