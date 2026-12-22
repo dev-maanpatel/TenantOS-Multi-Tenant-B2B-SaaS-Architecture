@@ -2,9 +2,21 @@
 // such as Redis once you run more than one instance.
 export function rateLimit({ windowMs, max, keyFn }) {
   const hits = new Map();
+  let nextSweep = Date.now() + windowMs;
 
-  return (req, res, next) => {
+  // Expired windows are dropped once per window, so keys that never come back
+  // (e.g. one-off IPs) don't hold memory forever.
+  function sweep(now) {
+    if (now < nextSweep) return;
+    for (const [key, entry] of hits) {
+      if (entry.resetAt <= now) hits.delete(key);
+    }
+    nextSweep = now + windowMs;
+  }
+
+  const limiter = (req, res, next) => {
     const now = Date.now();
+    sweep(now);
     const key = keyFn(req);
     const entry = hits.get(key);
 
@@ -20,4 +32,8 @@ export function rateLimit({ windowMs, max, keyFn }) {
     }
     next();
   };
+
+  // Number of keys currently tracked; useful for monitoring and tests.
+  limiter.size = () => hits.size;
+  return limiter;
 }

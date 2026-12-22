@@ -149,4 +149,5 @@ form.inline.edit input { padding: 7px 10px; }
   .panel { padding: 20px; }
   form.inline, .filters { flex-wrap: wrap; }
   .list li { flex-wrap: wrap; gap: 10px; }
+  .actions { flex-wrap: wrap; }
 }
