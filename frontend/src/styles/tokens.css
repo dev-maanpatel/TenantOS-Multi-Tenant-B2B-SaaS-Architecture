@@ -1,0 +1,87 @@
+/* Design tokens. Components only use these variables, so a theme is a set of overrides. */
+:root {
+  color-scheme: light;
+
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  --bg: #f6f6f8;
+  --surface: #ffffff;
+  --surface-2: #f1f1f4;
+  --surface-3: #e9e9ee;
+  --border: #e4e4ea;
+  --border-strong: #d2d2da;
+
+  --text: #16161d;
+  --text-2: #54545f;
+  --text-3: #8b8b97;
+
+  --accent: #5b4fe0;
+  --accent-hover: #4a3fcc;
+  --accent-soft: #efedfd;
+  --accent-text: #4a3fcc;
+  --on-accent: #ffffff;
+
+  --danger: #d23c3c;
+  --danger-soft: #fdeded;
+  --success: #188a55;
+  --success-soft: #e4f5ec;
+  --warning: #b86e00;
+  --warning-soft: #fdf2df;
+  --info: #2a6fdb;
+  --info-soft: #e6effd;
+
+  --status-todo: #8b8b97;
+  --status-progress: #2a6fdb;
+  --status-done: #188a55;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(20, 20, 40, .06);
+  --shadow: 0 1px 2px rgba(20, 20, 40, .05), 0 4px 12px rgba(20, 20, 40, .06);
+  --shadow-lg: 0 10px 40px rgba(20, 20, 40, .16), 0 2px 8px rgba(20, 20, 40, .08);
+
+  --sidebar-width: 248px;
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e0e13;
+  --surface: #16161d;
+  --surface-2: #1d1d26;
+  --surface-3: #262631;
+  --border: #272731;
+  --border-strong: #363642;
+
+  --text: #ededf2;
+  --text-2: #a9a9b6;
+  --text-3: #74747f;
+
+  --accent: #7d72f2;
+  --accent-hover: #9187f5;
+  --accent-soft: #24213f;
+  --accent-text: #a9a1fa;
+
+  --danger: #f06464;
+  --danger-soft: #3a1c1f;
+  --success: #3fc285;
+  --success-soft: #15301f;
+  --warning: #e7a23a;
+  --warning-soft: #352713;
+  --info: #5f9bf5;
+  --info-soft: #172640;
+
+  --status-todo: #74747f;
+  --status-progress: #5f9bf5;
+  --status-done: #3fc285;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+  --shadow-lg: 0 16px 50px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+}

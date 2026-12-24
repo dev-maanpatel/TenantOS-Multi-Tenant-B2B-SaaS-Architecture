@@ -1,8 +1,8 @@
 import "./setup.js";
 import { after, before, beforeEach } from "node:test";
 import { createApp } from "../src/app.js";
-import { closeDatabases } from "../src/data/db.js";
-import { DEMO_PASSWORD } from "../src/data/demoUsers.js";
+import { closeDatabases } from "../src/db/database.js";
+import { DEMO_PASSWORD } from "../src/db/demoUsers.js";
 
 export { DEMO_PASSWORD };
 

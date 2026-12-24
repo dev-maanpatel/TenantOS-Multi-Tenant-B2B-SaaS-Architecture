@@ -1,7 +1,7 @@
 import { call, login, useServer } from "./helpers.js";
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { taskStore } from "../src/data/taskStore.js";
+import { taskRepository as taskStore } from "../src/modules/tasks/tasks.repository.js";
 
 let admin;
 let manager;

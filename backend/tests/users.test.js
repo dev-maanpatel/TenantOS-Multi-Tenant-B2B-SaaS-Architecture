@@ -5,9 +5,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { env } from "../src/config/env.js";
-import { closeDatabases } from "../src/data/db.js";
-import { projectStore } from "../src/data/projectStore.js";
-import { userStore } from "../src/data/userStore.js";
+import { closeDatabases } from "../src/db/database.js";
+import { projectRepository as projectStore } from "../src/modules/projects/projects.repository.js";
+import { userRepository as userStore } from "../src/modules/users/users.repository.js";
 
 let admin;
 let manager;
