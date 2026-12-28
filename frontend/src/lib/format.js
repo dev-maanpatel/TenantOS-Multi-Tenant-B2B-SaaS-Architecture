@@ -29,7 +29,7 @@ export function initials(name = "") {
 }
 
 // Stable colour per id, so a person or project always looks the same.
-const PALETTE = ["#5b4fe0", "#e2459a", "#e5702a", "#1f9d6b", "#2a6fdb", "#9b46d9", "#d4a017", "#139aa8"];
+const PALETTE = ["#2f62f0", "#b8407c", "#b9531c", "#1b7f57", "#2b6c9e", "#7a4fb5", "#8a6a0c", "#11788a"];
 export function colorFor(key = "") {
   let hash = 0;
   for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) | 0;

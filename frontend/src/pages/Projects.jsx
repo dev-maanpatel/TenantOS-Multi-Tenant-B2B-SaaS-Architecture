@@ -17,20 +17,50 @@ const SORTS = [
   { value: "name", label: "Name A–Z" }
 ];
 
-function ProjectCard({ project: p, canEdit, canDelete, onEdit, onDelete }) {
+const VIEW_KEY = "tenantos_projects_view";
+const VIEWS = [
+  { value: "grid", label: "Grid" },
+  { value: "list", label: "List" }
+];
+
+function ProjectActions({ project: p, canEdit, canDelete, onEdit, onDelete }) {
+  return (
+    <div className="card-actions">
+      {canEdit && (
+        <button className="icon-btn" onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`}><Icon name="edit" size={15} /></button>
+      )}
+      {canDelete && (
+        <button className="icon-btn danger" onClick={() => onDelete(p)} aria-label={`Delete ${p.name}`}><Icon name="trash" size={15} /></button>
+      )}
+    </div>
+  );
+}
+
+function ProjectRow(props) {
+  const p = props.project;
+  return (
+    <article className="project-list-row">
+      <ProjectTile project={p} size="sm" />
+      <div style={{ minWidth: 0 }}>
+        <h3><Link to={`/projects/${p.id}`}>{p.name}</Link></h3>
+        {p.description && <p className="desc">{p.description}</p>}
+      </div>
+      <StatusTrack counts={p.statusCounts} />
+      <span>{p.taskCounts.total ? `${p.taskCounts.done}/${p.taskCounts.total} done` : "No tasks yet"}</span>
+      <span className="when">{timeAgo(p.updatedAt ?? p.createdAt)}</span>
+      <ProjectActions {...props} />
+    </article>
+  );
+}
+
+function ProjectCard(props) {
+  const p = props.project;
   const pct = p.taskCounts.total ? Math.round((p.taskCounts.done / p.taskCounts.total) * 100) : 0;
   return (
     <article className="card project-card">
       <div className="project-card-top">
         <ProjectTile project={p} />
-        <div className="card-actions">
-          {canEdit && (
-            <button className="icon-btn" onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`}><Icon name="edit" size={15} /></button>
-          )}
-          {canDelete && (
-            <button className="icon-btn danger" onClick={() => onDelete(p)} aria-label={`Delete ${p.name}`}><Icon name="trash" size={15} /></button>
-          )}
-        </div>
+        <ProjectActions {...props} />
       </div>
       <div style={{ display: "grid", gap: 4 }}>
         <h3><Link to={`/projects/${p.id}`}>{p.name}</Link></h3>
@@ -65,6 +95,7 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("updated");
   const [editing, setEditing] = useState(null); // null | "new" | project
+  const [view, setView] = useState(() => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid"));
   const term = search.trim();
   const { data, setData, error, loading, reload } = useResource("/projects", {
     query: { search: term, sort },
@@ -72,6 +103,11 @@ export default function Projects() {
   });
   const projects = data?.projects ?? [];
   const isManager = can(user, "manager");
+
+  function changeView(next) {
+    localStorage.setItem(VIEW_KEY, next);
+    setView(next);
+  }
 
   async function remove(project) {
     const ok = await confirm({
@@ -105,6 +141,13 @@ export default function Projects() {
             placeholder="Search projects" aria-label="Search projects" maxLength={120} />
         </label>
         <div className="spacer" />
+        <div className="segmented" role="group" aria-label="Layout">
+          {VIEWS.map((v) => (
+            <button key={v.value} aria-pressed={view === v.value} onClick={() => changeView(v.value)}>
+              <Icon name={v.value} size={14} />{v.label}
+            </button>
+          ))}
+        </div>
         <select className="select" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort projects">
           {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
@@ -124,6 +167,13 @@ export default function Projects() {
               {isManager ? "Create a project to start planning work with your team." : "When a manager creates a project, it will show up here."}
             </EmptyState>
           )}
+        </div>
+      ) : view === "list" ? (
+        <div className="card project-list">
+          {projects.map((p) => (
+            <ProjectRow key={p.id} project={p} canEdit={isManager} canDelete={can(user, "admin")}
+              onEdit={setEditing} onDelete={remove} />
+          ))}
         </div>
       ) : (
         <div className="project-grid">

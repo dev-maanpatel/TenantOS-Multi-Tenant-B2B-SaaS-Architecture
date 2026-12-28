@@ -14,7 +14,7 @@ export function Avatar({ person, size = "", title }) {
 
 export function ProjectTile({ project, size = "" }) {
   return (
-    <span className={`project-tile ${size}`} style={{ background: colorFor(project.id) }} aria-hidden="true">
+    <span className={`project-tile ${size}`} aria-hidden="true">
       {initials(project.name).slice(0, 1)}
     </span>
   );

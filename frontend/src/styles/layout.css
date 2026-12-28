@@ -6,7 +6,7 @@
   display: flex; flex-direction: column; gap: 4px;
   width: var(--sidebar-width); height: 100vh; flex: none;
   padding: 14px 12px;
-  background: var(--surface); border-right: 1px solid var(--border);
+  background: var(--bg); border-right: 1px solid var(--border);
 }
 
 .workspace-switch {
@@ -15,9 +15,8 @@
 }
 .workspace-logo {
   display: grid; place-items: center; width: 34px; height: 34px; flex: none;
-  border-radius: 9px; color: #fff; font-weight: 700; font-size: 15px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #e2459a));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15);
+  border-radius: 8px; color: var(--on-primary); font-weight: 650; font-size: 15px;
+  background: var(--primary);
 }
 .workspace-switch > div { min-width: 0; }
 .workspace-switch > div > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -26,7 +25,7 @@
 
 .nav-label {
   padding: 14px 10px 6px; font-size: 11px; font-weight: 600;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--text-3);
+  color: var(--text-3);
 }
 .nav { display: grid; gap: 2px; }
 .nav a {
@@ -35,7 +34,7 @@
   color: var(--text-2); font-weight: 520; transition: background .12s, color .12s;
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); }
-.nav a.active { background: var(--accent-soft); color: var(--accent-text); }
+.nav a.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
 .nav a svg { flex: none; }
 
 .sidebar-footer {
@@ -53,12 +52,12 @@
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mobile-bar { display: none; }
 
-.page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 36px 64px; }
+.page { width: 100%; max-width: 1120px; margin: 0 auto; padding: 48px 40px 72px; }
 .page.wide { max-width: none; }
 
 .page-header {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 .page-header .eyebrow { font-size: 12.5px; color: var(--text-3); margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
 .page-header .eyebrow a:hover { color: var(--text); }
@@ -79,9 +78,8 @@
   .sidebar {
     position: fixed; left: 0; top: 0; bottom: 0;
     transform: translateX(-100%); transition: transform .22s var(--ease);
-    box-shadow: var(--shadow-lg);
   }
-  .sidebar.open { transform: none; }
+  .sidebar.open { transform: none; box-shadow: var(--shadow-lg); }
   .mobile-bar {
     display: flex; align-items: center; gap: 10px;
     position: sticky; top: 0; z-index: 20;

@@ -12,24 +12,6 @@ const DEMO_ACCOUNTS = {
   globex: ["admin", "member"]
 };
 
-function BrandPanel() {
-  return (
-    <aside className="auth-brand">
-      <div className="brand-mark"><span className="logo"><Icon name="layers" size={18} /></span>TenantOS</div>
-      <div className="auth-pitch">
-        <h2>One platform. Every team in its own workspace.</h2>
-        <p>Plan projects, track work and manage access — with each organization's data kept in its own database.</p>
-        <div className="auth-points">
-          <div><Icon name="database" />A separate database for every workspace</div>
-          <div><Icon name="shield" />Role-based access for admins, managers and members</div>
-          <div><Icon name="list-checks" />Boards, assignees and due dates for every project</div>
-        </div>
-      </div>
-      <footer>© {new Date().getFullYear()} TenantOS</footer>
-    </aside>
-  );
-}
-
 // On the bare domain: ask which workspace to open.
 function WorkspacePicker() {
   const [name, setName] = useState("");
@@ -103,7 +85,7 @@ export default function Login() {
 
   return (
     <div className="auth">
-      <BrandPanel />
+      <div className="brand-mark"><span className="logo"><Icon name="layers" size={17} /></span>TenantOS</div>
       <main className="auth-panel">
         {!subdomain ? <WorkspacePicker /> : missing ? (
           <div className="auth-form">
@@ -158,6 +140,7 @@ export default function Login() {
           </form>
         )}
       </main>
+      <footer>© {new Date().getFullYear()} TenantOS</footer>
     </div>
   );
 }
